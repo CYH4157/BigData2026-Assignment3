@@ -12,8 +12,7 @@ Quality is **ordinal** and QWK penalizes large errors quadratically, so we:
 
 1. **Regress** a continuous quality score with **CatBoost**, then
 2. map it to integer classes with **cut points tuned to maximize QWK** (`OptimizedRounder`), and
-3. **average over 5 random seeds** to stabilize the thresholds (reduces the gap between
-   optimistic and honest/nested QWK → more robust on the private leaderboard).
+3. **average over 5 random seeds** to reduce the variance of the predicted scores and thresholds.
 
 Explainability is **post-hoc via SHAP** (TreeExplainer) plus CatBoost's native importance:
 global beeswarm, an `alcohol` dependence plot, and per-wine force-plot case studies.
@@ -37,7 +36,7 @@ wine-quality-asg3/
 └── src/
     ├── common.py     # shared paths, features, QWK, OptimizedRounder
     ├── eda.py        # preliminary analysis / figures (report Q1)
-    ├── train.py      # final reproducible pipeline -> outputs/submission.csv
+    ├── train.py      # reproduces both submissions (final, --monotonic for v5)
     ├── ablation.py   # ablation + model-family / preprocessing comparison (report Q3)
     └── explain.py    # SHAP global + dependence + case studies (report Q4)
 ```
@@ -66,11 +65,24 @@ data/sample_submission.csv
 Run from the repository root:
 
 ```bash
-python src/train.py        # -> outputs/submission.csv  (the Kaggle submission)
-python src/eda.py          # -> outputs/ EDA figures + eda_summary.txt
-python src/explain.py      # -> outputs/ SHAP figures + case studies
-python src/ablation.py     # -> outputs/ablation.txt  (slower; multi-model CV)
+python src/train.py              # -> outputs/submission.csv            (final submission)
+python src/train.py --monotonic  # -> outputs/submission_monotonic.csv  (v5 submission)
+python src/eda.py                # -> outputs/ EDA figures + eda_summary.txt
+python src/explain.py            # -> outputs/ SHAP figures + case studies
+python src/ablation.py           # -> outputs/ablation.txt  (slower; multi-model CV)
 ```
 
-`src/train.py` is the single entry point that reproduces the submitted Kaggle result.
-Runs are seeded; the OOF QWK and `outputs/submission.csv` are deterministic.
+`src/train.py` reproduces both selected Kaggle submissions. Runs are seeded, so the OOF
+QWK and the submission files are deterministic.
+
+## Selected Kaggle submissions
+
+| Submission | Command | OOF QWK (optimistic / honest) | Public LB |
+|---|---|---|---|
+| final | `python src/train.py` | 0.4175 / 0.4170 | 0.4355 |
+| v5 (monotonic constraints) | `python src/train.py --monotonic` | 0.4173 / 0.4156 | 0.4354 |
+
+`--monotonic` constrains CatBoost to be monotone in six features chosen from domain
+knowledge: alcohol (+), sulphates (+), volatile acidity (−), chlorides (−),
+total sulfur dioxide (−), density (−). It makes the model partly interpretable by design
+at almost no cost on the public leaderboard.
