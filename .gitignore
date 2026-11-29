@@ -1,0 +1,21 @@
+# Competition data — do NOT redistribute (Kaggle rules). Download from the Data tab.
+data/*.csv
+
+# Generated outputs
+outputs/
+
+# CatBoost training logs
+catboost_info/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
