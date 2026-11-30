@@ -36,7 +36,7 @@ wine-quality-asg3/
 └── src/
     ├── common.py     # shared paths, features, QWK, OptimizedRounder
     ├── eda.py        # preliminary analysis / figures (report Q1)
-    ├── train.py      # reproduces both submissions (final, --monotonic for v5)
+    ├── train.py      # reproduces the submissions (--monotonic, --blend, --seeds)
     ├── ablation.py   # ablation + model-family / preprocessing comparison (report Q3)
     └── explain.py    # SHAP global + dependence + case studies (report Q4)
 ```
@@ -65,22 +65,32 @@ data/sample_submission.csv
 Run from the repository root:
 
 ```bash
-python src/train.py              # -> outputs/submission.csv            (final submission)
-python src/train.py --monotonic  # -> outputs/submission_monotonic.csv  (v5 submission)
-python src/eda.py                # -> outputs/ EDA figures + eda_summary.txt
-python src/explain.py            # -> outputs/ SHAP figures + case studies
-python src/ablation.py           # -> outputs/ablation.txt  (slower; multi-model CV)
+python src/train.py                                        # final submission
+python src/train.py --monotonic --seeds 1,13,77,500,2025   # v10 submission (best public score)
+python src/train.py --monotonic                            # v5
+python src/train.py --blend                                # v8: final + v5 scores averaged
+python src/eda.py        # -> outputs/ EDA figures + eda_summary.txt
+python src/explain.py    # -> outputs/ SHAP figures + case studies
+python src/ablation.py   # -> outputs/ablation.txt  (slower; multi-model CV)
 ```
 
-`src/train.py` reproduces both selected Kaggle submissions. Runs are seeded, so the OOF
-QWK and the submission files are deterministic.
+`src/train.py` writes `outputs/submission*.csv`; a non-default `--seeds` adds a
+`_seeds-...` suffix to the file name. Runs are seeded, so the OOF QWK and the submission
+files are deterministic.
 
 ## Selected Kaggle submissions
 
+The two **selected** submissions are v10 and final.
+
 | Submission | Command | OOF QWK (optimistic / honest) | Public LB |
 |---|---|---|---|
-| final | `python src/train.py` | 0.4175 / 0.4170 | 0.4355 |
-| v5 (monotonic constraints) | `python src/train.py --monotonic` | 0.4173 / 0.4156 | 0.4354 |
+| **v10** (monotonic, seeds 1,13,77,500,2025) | `python src/train.py --monotonic --seeds 1,13,77,500,2025` | 0.4176 / 0.4168 | **0.4369** |
+| **final** | `python src/train.py` | 0.4175 / 0.4170 | 0.4355 |
+| v5 (monotonic) | `python src/train.py --monotonic` | 0.4173 / 0.4156 | 0.4354 |
+| v8 (blend of final + v5) | `python src/train.py --blend` | 0.4174 / 0.4156 | 0.4353 |
+
+Changing only the random seeds moves the public score by about 0.0015–0.003
+(v5 0.4354 → v10 0.4369), so differences of that size are within seed noise.
 
 `--monotonic` constrains CatBoost to be monotone in six features chosen from domain
 knowledge: alcohol (+), sulphates (+), volatile acidity (−), chlorides (−),
